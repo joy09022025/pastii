@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Online Exam Portal — Selvi</title>
+<style>
+  :root{--bg:#f4f7f9;--card:#fff;--brand:#0b67b2;--ok:#2ecc71;--err:#e74c3c;--muted:#666}
+  *{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;margin:0;background:var(--bg);color:#222}
+  .wrap{max-width:980px;margin:28px auto;background:var(--card);padding:20px;border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,.08)}
+  h1,h2{margin:0 0 12px}h1{font-size:20px}
+  .login, .exam, .result{margin-top:12px}
+  label{display:block;font-weight:600;margin:8px 0 6px}
+  input[type=text], input[type=password], select, button, textarea{width:100%;padding:10px;border:1px solid #ccd6df;border-radius:8px;font-size:14px}
+  button{background:var(--brand);color:#fff;border:none;cursor:pointer}
+  button[disabled]{opacity:.6;cursor:not-allowed}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .instructions{background:#fff8e9;border:1px solid #f0dba7;padding:12px;border-radius:8px;margin:10px 0}
+  .timer{font-weight:700;padding:8px;border-radius:8px;background:#eef6ff;color:#03588a;display:inline-block}
+  .question{border:1px solid #eef0f3;padding:12px;border-radius:8px;margin:12px 0}
+  .options{margin-top:8px;display:grid;gap:8px}
+  .small{font-size:13px;color:var(--muted)}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  table{width:100%;border-collapse:collapse;margin-top:12px}
+  th,td{border:1px solid #e9edf0;padding:8px;text-align:left;vertical-align:top}
+  .ok{color:var(--ok);font-weight:700}.err{color:var(--err);font-weight:700}
+  .confirm-line{display:flex;gap:10px;align-items:center;margin-top:10px}
+  .notice{font-size:13px;color:#444;margin-top:6px}
+  .muted{color:var(--muted);font-size:13px}
+  footer{margin-top:18px;font-size:13px;color:var(--muted);text-align:center}
+  .danger{background:#fff0f0;border:1px solid #f2c2c2;padding:10px;border-radius:8px;margin:8px 0}
+  .hidden{display:none}
+  a.link{color:var(--brand);text-decoration:none}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <h1>Online Exam Portal — Fundamentals of Ancient Societies</h1>
+      <div>
+        <span class="muted">Candidate:</span>
+        <strong id="candidateName">—</strong>
+        <span id="statusBadge" class="muted" style="margin-left:10px"></span>
+      </div>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="loginPanel" class="login">
+      <h2>Login</h2>
+      <div class="muted">Use the credentials given:</div>
+      <div class="muted" style="margin-top:6px">Username: <b>selvi</b> &nbsp; | &nbsp; Password: <b>selvi@123</b></div>
+
+      <label for="username">Username</label>
+      <input id="username" type="text" placeholder="Enter username" />
+
+      <label for="password">Password</label>
+      <input id="password" type="password" placeholder="Enter password" />
+
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button id="loginBtn">Login</button>
+        <button id="demoFill" type="button">Auto fill</button>
+      </div>
+
+      <div class="muted" style="margin-top:8px">
+        Note: Login will take you to instructions — you must acknowledge them before starting the exam.
+      </div>
+    </div>
+
+    <!-- INSTRUCTIONS + START -->
+    <div id="startPanel" class="exam hidden">
+      <h2>Exam Instructions</h2>
+      <div class="instructions">
+        <h4>Important — Read carefully</h4>
+        <ul>
+          <li>Login to the portal 10 min before the online examination start time.</li>
+          <li>Close all browsers/tabs before starting the online examination.</li>
+          <li>Once the exam starts, do not switch to any other window/tab. On doing so, your attempt may be considered malpractice and your exam may get terminated.</li>
+          <li>Do Not pickup/receive calls during the exam if you are on mobile — this counts as switching windows.</li>
+          <li>To avoid unwanted pop-ups, use an Ad Blocker and clear browser cache/history/temp files.</li>
+          <li>Recommended browsers: Chrome or Firefox on desktop/laptop/tablet/smartphone.</li>
+          <li>Students will not be allowed to login after 30 minutes from the start of examination.</li>
+        </ul>
+      </div>
+
+      <label class="confirm-line"><input type="checkbox" id="ackRules" /> I have read and agree to the instructions above.</label>
+
+      <div style="margin-top:10px">
+        <span class="muted">Exam duration:</span> <strong>60 minutes</strong>
+        <div style="margin-top:8px">
+          <button id="startExamBtn" disabled>Start Exam</button>
+        </div>
+        <div class="notice">Warning: switching to other tabs/windows during the exam will terminate the attempt immediately.</div>
+      </div>
+    </div>
+
+    <!-- EXAM VIEW -->
+    <div id="examPanel" class="exam hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+        <div><strong id="examCandidate">Candidate</strong></div>
+        <div>
+          <span class="small">Time left:</span>
+          <span id="timer" class="timer">60:00</span>
+        </div>
+      </div>
+
+      <div id="questionsContainer" style="margin-top:12px;max-height:60vh;overflow:auto;padding-right:8px"></div>
+
+      <div style="display:flex;gap:10px;margin-top:14px">
+        <button id="submitBtn">Submit Test</button>
+        <button id="saveProgressBtn" type="button">Save Progress (local)</button>
+        <div class="muted" style="align-self:center">Your answers are saved locally in your browser.</div>
+      </div>
+
+      <div id="violationNotice" class="danger hidden"></div>
+    </div>
+
+    <!-- RESULT -->
+    <div id="resultPanel" class="result hidden">
+      <h2>Test Result</h2>
+      <div id="scoreBox" style="font-size:18px;margin-bottom:12px"></div>
+      <div id="detailedResults"></div>
+      <div style="margin-top:12px">
+        <button id="retakeBtn" type="button">Retake (clear data)</button>
+        <button id="downloadBtn" type="button">Download Result (TXT)</button>
+      </div>
+    </div>
+
+    <footer>Built as a single-file offline exam portal. Switching tabs triggers termination.</footer>
+  </div>
+
+<script>
+/* Full single-file exam portal
+   - Login: selvi / selvi@123
+   - 60 minute timer
+   - 50 MCQs (from uploaded PDF)
+   - Auto-submit on timer end
+   - Visibility change => terminate (policy)
+   - Answers saved to localStorage while in progress
+*/
+
+const QUESTIONS = [
+ {
+    "q": "Which Arab geographer made a map of the world in 1154 CE, with a section showing the Indian subcontinent?",
+    "opts": ["Ibn Battuta", "Al-Biruni", "Al-Idrisi", "Fa Hien"],
+    "answer": "c"
+  },
+  {
+    "q": "With reference to the term 'Hindustan' during the medieval period, consider the following statements:\n1. The term was first used in the 13th century by Minhaj-i Siraj to refer to the areas of Punjab, Haryana, and the lands between the Ganga and Yamuna.\n2. The term 'Hindustan' in the 16th century was used by Babur to describe the geography, the fauna, and the culture of the inhabitants of the subcontinent.\n3. The 14th-century poet Amir Khusrau used the term 'Hind' to refer to the culture of the Indian subcontinent.\nWhich of the statements given above is/are correct?",
+    "opts": ["1 and 2 only", "2 and 3 only", "1, 2 and 3", "1 and 3 only"],
+    "answer": "c"
+  },
+  {
+    "q": "A 'foreigner' in the past was a person who was not part of a particular society or culture. What did this term mean in the medieval period, particularly in the context of village life?",
+    "opts": ["An individual from another country", "Any person who was not a part of the Indian subcontinent", "A person who was not a member of a village or a jati", "A person who spoke a language different from the local one"],
+    "answer": "c"
+  },
+  {
+    "q": "With reference to the medieval period in India, which of the following were some of the new crops and beverages introduced into the subcontinent?",
+    "opts": ["Maize, wheat, and rice", "Potatoes, corn, chillies, tea, and coffee", "Sugarcane and cotton", "Barley, millet, and gram"],
+    "answer": "b"
+  },
+  {
+    "q": "The 'tripartite struggle' was a long-drawn-out conflict for control over which city?",
+    "opts": ["Delhi", "Prayaga", "Kannauj", "Benares"],
+    "answer": "c"
+  },
+  {
+    "q": "What was a Prashasti?",
+    "opts": ["A land grant given to the Brahmanas", "A type of tax collected by the king", "A praise composed by Brahmanas in honour of a ruler", "A temple built by a new dynasty to show their power"],
+    "answer": "c"
+  },
+  {
+    "q": "What was Hiranya-garbha?",
+    "opts": ["A golden vessel used in temple rituals", "A ritual performed by non-Kshatriya rulers to symbolically be reborn as a Kshatriya", "A tax on gold and precious stones", "A type of land grant given to priests"],
+    "answer": "b"
+  },
+  {
+    "q": "The Chola kingdom was located in which region of the subcontinent?",
+    "opts": ["Western Deccan", "Bengal", "Gujarat and Rajasthan", "Tamil Nadu"],
+    "answer": "d"
+  },
+  {
+    "q": "Who was the first ruler to establish his capital at Delhi?",
+    "opts": ["The Chahamanas", "The Tomara Rajputs", "The Mughals", "The Tughluqs"],
+    "answer": "b"
+  },
+  {
+    "q": "The coins minted in Delhi under the Tomaras and Chauhans were called:",
+    "opts": ["Tanka", "Jital", "Dehliwal", "Dinar"],
+    "answer": "c"
+  },
+{
+    "q": "What was the language of administration under the Delhi Sultans?",
+    "opts": ["Persian", "Turkish", "Arabic", "Urdu"],
+    "answer": "a"
+  },
+  {
+    "q": "The tarikh (or tawarikh) were:",
+    "opts": ["Biographies of Sufi saints", "Histories written in Persian by learned men who lived in cities", "Accounts of travel by foreign visitors", "Land records of the Sultanate"],
+    "answer": "b"
+  },
+  {
+    "q": "What did the 'circle of justice' signify in the context of the Delhi Sultanate?",
+    "opts": ["The importance of a just ruler for the prosperity of the state", "The cyclical nature of power and wealth in an empire", "The relationship between the king, the soldiers, and the peasants", "The importance of military strength for a kingdom's survival"],
+    "answer": "c"
+  },
+  {
+    "q": "The Delhi Sultanate reached its farthest extent during the reign of which ruler?",
+    "opts": ["Alauddin Khalji", "Muhammad Tughluq", "Ghiyasuddin Balban", "Firuz Shah Tughluq"],
+    "answer": "b"
+  },
+  {
+    "q": "Who were the ancestors of the Mughals from their mother's side?",
+    "opts": ["The Timurids", "The Lodhis", "The Mongols under Genghis Khan", "The Suris"],
+    "answer": "c"
+  },
+  {
+    "q": "Why did the Mughals not like to be called Mughals or Mongols?",
+    "opts": ["They were a different tribe from the Mongols", "They were ashamed of the name due to Genghis Khan's massacres", "They did not want to be confused with other nomadic tribes", "They preferred to emphasize their Timurid lineage"],
+    "answer": "b"
+  },
+  {
+    "q": "The first battle of Panipat in 1526 was a significant event for the establishment of the Mughal Empire. Who fought this battle and what was an important new addition to the Mughal army?",
+    "opts": ["Babur and Ibrahim Lodi; cannons", "Humayun and Sher Shah Suri; cavalry", "Akbar and Hemu; war elephants", "Babur and Rana Sanga; archery"],
+    "answer": "a"
+  },
+  {
+    "q": "What was a mansab in the Mughal administration?",
+    "opts": ["A type of tax on land", "A division of the army", "A rank or position", "A grant of land to a nobleman"],
+    "answer": "c"
+  },
+  {
+    "q": "What was the role of the zamindar in Mughal administration?",
+    "opts": ["To collect taxes from the peasants", "To command the Mughal army", "To act as a religious leader", "To be the chief judicial officer"],
+    "answer": "a"
+  },
+  {
+    "q": "What was the sulh-i kul (universal peace) as implemented by Akbar?",
+    "opts": ["A policy of military alliance with neighbouring kingdoms", "A political and religious ideology of tolerance", "A system of land revenue collection", "A policy of banning all other religions except Islam"],
+    "answer": "b"
+  },
+{
+    "q": "According to the document, which of the following statements about tribes is correct?",
+    "opts": ["All tribes followed the social rules prescribed by the Brahmanas", "Members of each tribe were united by kinship bonds", "They were all nomadic and did not live in one place", "They were isolated from settled agricultural societies"],
+    "answer": "b"
+  },
+  {
+    "q": "The Banjaras were an important nomadic trading tribe. Which of the following statements about them is correct?",
+    "opts": ["They were primarily engaged in hunting and gathering", "They transported grain to different markets", "They were a tribe of pastoralists who herded goats and sheep", "They were artisans who produced crafts for the local market"],
+    "answer": "b"
+  },
+  {
+    "q": "The Gond kingdom of Garha Katanga was a wealthy state. What was the source of its wealth?",
+    "opts": ["Trade in cotton and silk", "The export of elephants to other kingdoms", "Land revenue from settled agriculture", "Taxation on nomadic pastoralists"],
+    "answer": "b"
+  },
+  {
+    "q": "In the Ahom society of Assam, the state depended on forced labour. What was this labour known as?",
+    "opts": ["Khel", "Paiks", "Buranjis", "Gana"],
+    "answer": "b"
+  },
+  {
+    "q": "The bhakti and Sufi movements gained popularity since the eighth century. What was a central idea of these movements?",
+    "opts": ["The belief in strict social hierarchy based on birth", "The concept of a Supreme God who could deliver humans from bondage through devotion", "The rejection of all forms of worship and rituals", "The emphasis on the importance of temples and idols"],
+    "answer": "b"
+  },
+  {
+    "q": "Alvars and Nayanars were two groups of saint-poets in South India. Who did they devote their love and praise to?",
+    "opts": ["Alvars were devotees of Vishnu, and Nayanars were devotees of Shiva", "Alvars were devotees of Shiva, and Nayanars were devotees of Vishnu", "Both were devotees of Vishnu", "Both were devotees of Shiva"],
+    "answer": "a"
+  },
+  {
+    "q": "With reference to Virashaivism in Karnataka, consider the following statements:\n1. It was initiated in the mid-twelfth century by Basavanna and his companions.\n2. They argued strongly against the unequal treatment of women.\n3. They supported the varna system and caste hierarchy.\nWhich of the statements given above is/are correct?",
+    "opts": ["1 only", "1 and 2 only", "2 and 3 only", "1, 2 and 3"],
+    "answer": "b"
+  },
+  {
+    "q": "What was the contribution of the Nathpanthis, Siddhas, and Yogis?",
+    "opts": ["They advocated the worship of idols and rituals", "They criticized the conventional religion and advocated for renunciation of the world", "They supported the caste system and the Brahmanical way of life", "They were wealthy merchants who promoted trade"],
+    "answer": "b"
+  },
+  {
+    "q": "What was the central teaching of Baba Guru Nanak?",
+    "opts": ["He emphasized the importance of following rituals and traditions", "He advocated for a caste-based society", "He promoted the idea of a single God and the importance of a selfless life", "He believed in the worship of multiple deities"],
+    "answer": "c"
+  },
+  {
+    "q": "Kabir was one of the most influential saint-poets of the Bhakti movement. Which of the following statements about him is/are correct?\n1. He openly ridiculed all external forms of worship of both Brahmanical Hinduism and Islam.\n2. He preached a religion that was a mixture of both Hinduism and Islam.\n3. His teachings were collected in the Guru Granth Sahib and the Bijak.\nWhich of the statements given above is/are correct?",
+    "opts": ["1 and 2 only", "2 and 3 only", "1 and 3 only", "1, 2 and 3"],
+    "answer": "c"
+  },
+{
+    "q": "Manipravalam was a language used in the Chera kingdom of Mahodayapuram. What does this term literally mean?",
+    "opts": ["Jewel and Coral", "Gold and Silver", "Temple and Palace", "King and Subject"],
+    "answer": "a"
+  },
+  {
+    "q": "Kathak, a classical dance form, is associated with which region?",
+    "opts": ["North India", "South India", "Bengal", "Kerala"],
+    "answer": "a"
+  },
+  {
+    "q": "With reference to the Jagannatha cult at Puri, consider the following statements:\n1. The temple of Jagannatha was built by Anantavarman.\n2. The temple was built as a memorial to his ancestors.\n3. The image of the deity is made of wood, suggesting that it was originally a local tribal deity.\nWhich of the statements given above is/are correct?",
+    "opts": ["1 and 2 only", "2 and 3 only", "1 and 3 only", "1, 2 and 3"],
+    "answer": "c"
+  },
+  {
+    "q": "Why did conquerors, such as the Mughals and the Marathas, try to control the temple of Jagannatha at Puri?",
+    "opts": ["To destroy the temple and build a mosque", "To gain religious legitimacy and political power", "To collect the wealth and treasures from the temple", "To promote a new religion"],
+    "answer": "b"
+  },
+  {
+    "q": "What was the reason for building temples in Bengal?",
+    "opts": ["To showcase the wealth of the kings", "To provide a place for worship for the people", "To provide space for the local deities and their traditions", "The decline in religious fervor led to the building of temples to attract people"],
+    "answer": "c"
+  },
+  {
+    "q": "The decline of the Mughal Empire in the eighteenth century led to the emergence of independent kingdoms. Which of the following was NOT a successor state of the Mughal Empire?",
+    "opts": ["Awadh", "Bengal", "Hyderabad", "Vijayanagara"],
+    "answer": "d"
+  },
+  {
+    "q": "What was the Jagirdari system in the Mughal Empire?",
+    "opts": ["A system of land grants given to military officials as salaries", "A system of taxation on agricultural produce", "A system of a standing army", "A system of granting land to religious scholars"],
+    "answer": "a"
+  },
+  {
+    "q": "Who was the founder of the state of Hyderabad?",
+    "opts": ["Saadat Khan", "Murshid Quli Khan", "Asaf Jah", "Tipu Sultan"],
+    "answer": "c"
+  },
+  {
+    "q": "What was the chauth and sardeshmukhi collected by the Marathas?",
+    "opts": ["Taxes on trade and commerce", "Land revenue from the peasants", "Taxes on the nobles and zamindars", "Taxes on the neighboring territories to acknowledge Maratha authority"],
+    "answer": "d"
+  },
+  {
+    "q": "The Dal Khalsa was a military organization of which group?",
+    "opts": ["The Marathas", "The Sikhs", "The Jats", "The Rajputs"],
+    "answer": "b"
+  },
+{
+    "q": "Who was Guillaume de l'Isle, and what was his contribution to cartography in the 18th century?",
+    "opts": ["A French geographer who created an atlas called Atlas Nouveau", "An Arab geographer who drew a map of the world in 1154 CE", "A British cartographer who mapped the Indian subcontinent", "A German chronicler who wrote a history of the world"],
+    "answer": "a"
+  },
+  {
+    "q": "Which of the following statements about the varna system in medieval India is correct?",
+    "opts": ["The system was fluid, and people could easily change their varna based on their occupation", "The rules of varna were prescribed by the Brahmanas and accepted by the rulers of large kingdoms", "All social classes were treated as equal", "It was a system that only existed in cities and towns"],
+    "answer": "b"
+  },
+  {
+    "q": "What was the main reason for the construction of irrigation works, such as tanks and canals, in the Tamil region under the Cholas?",
+    "opts": ["To provide drinking water to the people", "To support the large-scale cultivation of crops", "To create artificial lakes for boating and recreation", "To prevent floods during the monsoon season"],
+    "answer": "b"
+  },
+  {
+    "q": "What was Zabt in the Mughal administration?",
+    "opts": ["A system of classifying mansabdars", "A land revenue system where the state took a share of the harvest", "A system of taxation based on the yield and prices of crops", "A system of military recruitment"],
+    "answer": "c"
+  },
+  {
+    "q": "Buranjis, historical works written by the Ahoms, were initially written in which language?",
+    "opts": ["Sanskrit", "Hindi", "Assamese", "Ahom"],
+    "answer": "d"
+  },
+  {
+    "q": "Why did the Delhi Sultans take an interest in cutting down forests?",
+    "opts": ["To clear land for agriculture and to promote trade", "To punish the rebellious forest dwellers", "To get timber for building purposes", "To prevent the spread of diseases"],
+    "answer": "a"
+  },
+  {
+    "q": "With reference to the Sufi saints in India, what was the Silsila?",
+    "opts": ["A type of music sung by Sufis", "A lineage of the Sufi masters", "A place of worship for the Sufis", "A code of conduct for the Sufis"],
+    "answer": "b"
+  },
+  {
+    "q": "What was the main point of difference between the Shias and the Sunnis?",
+    "opts": ["Shias believed in the authority of muqtis, while Sunnis believed in the authority of the Caliph", "Shias believed that the leader should be a descendant of the Prophet Muhammad's son-in-law, Ali, while Sunnis accepted any leader who could prove to be the most capable", "Shias followed the Quran and the Hadith, while Sunnis did not", "Shias were against the varna system, while Sunnis supported it"],
+    "answer": "b"
+  },
+  {
+    "q": "The Paharpur is an archaeological site associated with which dynasty?",
+    "opts": ["The Cholas", "The Rashtrakutas", "The Palas", "The Paramaras"],
+    "answer": "c"
+  },
+  {
+    "q": "The book Kathasaritsagara (Ocean of tales of stories) was composed in which language?",
+    "opts": ["Sanskrit", "Telugu", "Malayalam", "Tamil"],
+    "answer": "a"
+  },
+];
+
+// Credentials
+const VALID_USER = "selvi";
+const VALID_PASS = "selvi@123";
+const STORAGE_KEY = "exam_portal_selvi_answers_v1";
+
+let state = {
+  username:null,
+  started:false,
+  ended:false,
+  timeLeft: 60*60,
+  timerInterval: null,
+  answers: {},
+  violations: 0
+};
+
+// DOM refs
+const loginPanel = document.getElementById('loginPanel');
+const startPanel = document.getElementById('startPanel');
+const examPanel = document.getElementById('examPanel');
+const resultPanel = document.getElementById('resultPanel');
+const candidateNameEl = document.getElementById('candidateName');
+const candidateHeader = document.getElementById('examCandidate');
+const timerEl = document.getElementById('timer');
+const questionsContainer = document.getElementById('questionsContainer');
+const ackRules = document.getElementById('ackRules');
+const startExamBtn = document.getElementById('startExamBtn');
+const loginBtn = document.getElementById('loginBtn');
+const demoFill = document.getElementById('demoFill');
+const violationNotice = document.getElementById('violationNotice');
+
+// Helpers
+function formatTime(sec){
+  const m = Math.floor(sec/60).toString().padStart(2,'0');
+  const s = (sec%60).toString().padStart(2,'0');
+  return `${m}:${s}`;
+}
+function show(el){ el.classList.remove('hidden'); }
+function hide(el){ el.classList.add('hidden'); }
+
+// Login flow
+loginBtn.addEventListener('click', ()=>{
+  const u = document.getElementById('username').value.trim();
+  const p = document.getElementById('password').value;
+  if(u === VALID_USER && p === VALID_PASS){
+    state.username = u;
+    candidateNameEl.textContent = u;
+    document.getElementById('statusBadge').textContent = 'Logged in';
+    hide(loginPanel);
+    show(startPanel);
+    candidateHeader.textContent = u;
+    loadSavedAnswers();
+  } else {
+    alert('Invalid credentials. Use username: selvi and password: selvi@123');
+  }
+});
+demoFill.addEventListener('click', ()=>{
+  document.getElementById('username').value = VALID_USER;
+  document.getElementById('password').value = VALID_PASS;
+});
+ackRules.addEventListener('change', ()=> startExamBtn.disabled = !ackRules.checked);
+
+// Build UI for questions
+function buildQuestionsUI(){
+  questionsContainer.innerHTML = '';
+  QUESTIONS.forEach((it, idx)=>{
+    const qBox = document.createElement('div');
+    qBox.className = 'question';
+    qBox.id = 'q' + (idx+1);
+    const qHTML = document.createElement('div');
+    qHTML.innerHTML = `<div><strong>Q${idx+1}.</strong> ${it.q.replace(/\n/g,'<br>')}</div>`;
+    qBox.appendChild(qHTML);
+
+    const optsDiv = document.createElement('div');
+    optsDiv.className = 'options';
+    ['a','b','c','d'].forEach((optKey, oidx)=>{
+      const optLabel = document.createElement('label');
+      optLabel.style.cursor = 'pointer';
+      optLabel.innerHTML = `<input type="radio" name="q${idx}" value="${optKey}" style="margin-right:8px"> <span>${String.fromCharCode(97+oidx)}) ${it.opts[oidx]}</span>`;
+      optsDiv.appendChild(optLabel);
+    });
+    qBox.appendChild(optsDiv);
+    questionsContainer.appendChild(qBox);
+  });
+}
+buildQuestionsUI();
+
+// Start exam
+startExamBtn.addEventListener('click', startExam);
+function startExam(){
+  if(!state.username){ alert('Please login first'); return; }
+  restoreAnswersToUI();
+  hide(startPanel);
+  show(examPanel);
+  state.started = true;
+  state.timeLeft = 60*60;
+  timerEl.textContent = formatTime(state.timeLeft);
+  startTimer();
+  document.addEventListener('visibilitychange', handleVisibility);
+  window.addEventListener('blur', handleBlur);
+  document.getElementById('statusBadge').textContent = 'Exam in progress';
+}
+
+// Timer
+function startTimer(){
+  if(state.timerInterval) clearInterval(state.timerInterval);
+  state.timerInterval = setInterval(()=>{
+    state.timeLeft--;
+    timerEl.textContent = formatTime(state.timeLeft);
+    if(state.timeLeft <= 0){
+      clearInterval(state.timerInterval);
+      alert('Time is up. Your exam will be submitted automatically.');
+      submitTest();
+    }
+  },1000);
+}
+
+// Visibility/blur handlers -> immediate termination (policy)
+function handleVisibility(){
+  if(document.hidden && state.started && !state.ended){
+    state.violations++;
+    terminateForViolation('You switched away from the exam window/tab. This is considered malpractice and your attempt has been terminated.');
+  }
+}
+function handleBlur(){
+  if(state.started && !state.ended){
+    state.violations++;
+    terminateForViolation('Window lost focus — exam will be terminated (policy: switching windows/tab not allowed).');
+  }
+}
+function terminateForViolation(message){
+  state.ended = true;
+  if(state.timerInterval) clearInterval(state.timerInterval);
+  violationNotice.textContent = message;
+  show(violationNotice);
+  setTimeout(()=> submitTest(true), 800);
+}
+
+// Save/restore answers using localStorage
+function saveAnswersToStorage(){
+  const data = { username: state.username, answers: state.answers, timestamp: Date.now() };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  alert('Progress saved locally.');
+}
+function loadSavedAnswers(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return;
+    const parsed = JSON.parse(raw);
+    if(parsed && parsed.username === state.username && parsed.answers){
+      state.answers = parsed.answers;
+    }
+  } catch(e){}
+}
+function restoreAnswersToUI(){
+  if(!state.answers) return;
+  Object.keys(state.answers).forEach(k=>{
+    const val = state.answers[k];
+    const radios = document.getElementsByName('q'+k);
+    for(const r of radios) if(r.value===val) r.checked = true;
+  });
+}
+
+// Track answer changes and persist incrementally
+questionsContainer.addEventListener('change', (e)=>{
+  const t = e.target;
+  if(t && t.name && t.name.startsWith('q')){
+    const qindex = t.name.substring(1);
+    state.answers[qindex] = t.value;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({username:state.username,answers:state.answers,timestamp:Date.now()}));
+  }
+});
+document.getElementById('saveProgressBtn').addEventListener('click', saveAnswersToStorage);
+
+// Submit
+document.getElementById('submitBtn').addEventListener('click', ()=>{
+  if(!confirm('Submit test now? You will not be able to change answers after submission.')) return;
+  submitTest(false);
+});
+
+function submitTest(terminated=false){
+  if(state.ended && !terminated) return;
+  state.ended = true;
+  if(state.timerInterval) clearInterval(state.timerInterval);
+  // collect current answers
+  QUESTIONS.forEach((q, idx)=>{
+    const radios = document.getElementsByName('q'+idx);
+    for(const r of radios) if(r.checked) { state.answers[idx] = r.value; break; }
+  });
+  // grade
+  let score = 0;
+  const details = QUESTIONS.map((q, idx)=>{
+    const selected = (state.answers[idx] || '').toLowerCase() || null;
+    const correct = q.answer.toLowerCase();
+    const ok = selected && selected === correct;
+    if(ok) score++;
+    const selectedText = selected ? q.opts['abcd'.indexOf(selected)] : '-';
+    const correctText = q.opts['abcd'.indexOf(correct)];
+    return { qno: idx+1, selected, selectedText, correct, correctText, status: ok ? 'correct' : 'wrong' };
+  });
+
+  hide(examPanel);
+  show(resultPanel);
+  document.getElementById('scoreBox').innerHTML = `<div><strong>Candidate:</strong> ${state.username}</div>
+    <div style="margin-top:8px"><strong>Score:</strong> ${score} / ${QUESTIONS.length}</div>
+    <div class="muted" style="margin-top:6px">(${Math.round((score/QUESTIONS.length)*100)}%)</div>
+    ${terminated ? '<div class="danger" style="margin-top:8px">Note: Attempt was terminated due to policy violation (switching window/tab).</div>' : ''}`;
+
+  // detailed table
+  const dr = document.getElementById('detailedResults');
+  let html = '<table><tr><th>#</th><th>Selected</th><th>Correct</th><th>Result</th></tr>';
+  details.forEach(d=>{
+    html += `<tr>
+      <td>${d.qno}</td>
+      <td>${d.selected ? d.selected.toUpperCase() + ') ' + escapeHtml(d.selectedText) : '-'}</td>
+      <td>${d.correct.toUpperCase()}) ${escapeHtml(d.correctText)}</td>
+      <td class="${d.status==='correct'?'ok':'err'}">${d.status.toUpperCase()}</td>
+    </tr>`;
+  });
+  html += '</table>';
+  dr.innerHTML = html;
+
+  localStorage.setItem(STORAGE_KEY + '_final', JSON.stringify({
+    username: state.username, timestamp: Date.now(), score, total: QUESTIONS.length, details
+  }));
+
+  document.getElementById('statusBadge').textContent = 'Exam finished';
+}
+
+// escape helper
+function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// Retake and download
+document.getElementById('retakeBtn').addEventListener('click', ()=>{
+  if(!confirm('This will clear saved progress and allow retaking. Continue?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(STORAGE_KEY + '_final');
+  location.reload();
+});
+document.getElementById('downloadBtn').addEventListener('click', ()=>{
+  const raw = localStorage.getItem(STORAGE_KEY + '_final');
+  if(!raw){ alert('No final result found to download.'); return; }
+  const obj = JSON.parse(raw);
+  let txt = `Candidate: ${obj.username}\nScore: ${obj.score}/${obj.total}\nTime: ${new Date(obj.timestamp).toLocaleString()}\n\nDetails:\n`;
+  obj.details.forEach(d=>{
+    txt += `Q${d.qno}: Selected: ${d.selected ? d.selected.toUpperCase() : '-'} | Correct: ${d.correct.toUpperCase()}\n`;
+  });
+  const blob = new Blob([txt], {type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `${obj.username}_result.txt`; document.body.appendChild(a);
+  a.click(); a.remove(); URL.revokeObjectURL(url);
+});
+
+// warn if closing while exam in progress
+window.addEventListener('beforeunload', (e)=>{
+  if(state.started && !state.ended){
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+</script>
+</body>
+</html>
